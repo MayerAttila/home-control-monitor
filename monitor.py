@@ -1,5 +1,7 @@
 """Read-only Jetson metrics. Expose through a local SSH tunnel only."""
 import json
+import re
+import sys
 import os
 import shutil
 import socket
@@ -89,11 +91,25 @@ def snapshot():
 
 
 class Handler(BaseHTTPRequestHandler):
+    def log_request(self, code="-", size="-"):
+        if isinstance(code, int) and (code >= 400 or os.getenv("HC_LOG_REQUESTS") == "1"):
+            value = getattr(self, "headers", {}).get("X-Request-ID", "")
+            print(json.dumps(dict(service="monitor", status=code,
+                                  request_id=value if re.fullmatch("[a-f0-9]{24}", value) else None)),
+                  file=sys.stderr, flush=True)
+
+    def log_message(self, *args):
+        pass
+
     def do_GET(self):
         if self.path != "/status" or self.headers.get("Host") != "127.0.0.1:8765":
             self.send_error(404)
             return
-        body = json.dumps(snapshot()).encode()
+        try:
+            body = json.dumps(snapshot()).encode()
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            self.send_error(503)
+            return
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
