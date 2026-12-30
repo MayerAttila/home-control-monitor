@@ -78,7 +78,8 @@ def snapshot():
     mem = {line.split(":")[0]: int(line.split()[1])
            for line in Path("/proc/meminfo").read_text().splitlines()}
     services = {name: online(port) for name, port in
-                [("Jellyfin", 8096), ("qBittorrent", 8080), ("Seerr", 5055)]}
+                [("Jellyfin", 8096), ("qBittorrent", 8080), ("Seerr", 5055),
+                 ("Radarr", 7878), ("Sonarr", 8989), ("Prowlarr", 9696)]}
     ts = tailscale("status")
     connected = ts.get("BackendState") == "Running"
     host = (ts.get("Self") or {}).get("DNSName", "").rstrip(".")
