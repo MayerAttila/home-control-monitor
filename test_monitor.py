@@ -4,6 +4,11 @@ import monitor
 
 
 class MonitorTest(unittest.TestCase):
+    def test_sleeping_zone_does_not_hide_other_sensors(self):
+        with patch.object(monitor.Path, "glob", return_value=[monitor.Path("temp")] * 4), \
+             patch.object(monitor.Path, "read_bytes", side_effect=[None, OSError(), b"n/a", b"42500"]):
+            self.assertEqual(monitor.sensor("thermal", 1000), 42.5)
+
     def test_only_private_jellyfin(self):
         host = "sample.example.ts.net"
         key = host + ":443"

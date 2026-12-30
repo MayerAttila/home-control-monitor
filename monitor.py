@@ -20,7 +20,10 @@ def sensor(pattern, divisor):
     values = []
     for path in Path("/sys").glob(pattern):
         try:
-            values.append(int(path.read_text()) / divisor)
+            # A sleeping Jetson thermal zone can return EAGAIN (None).
+            raw = path.read_bytes()
+            if raw:
+                values.append(int(raw) / divisor)
         except (OSError, ValueError):
             pass
     return round(max(values), 1) if values else None
